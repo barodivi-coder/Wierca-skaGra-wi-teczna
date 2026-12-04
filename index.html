@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>WIERCAŃSKA GRA ŚWIĄTECZNA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=73">
+</head>
+<body>
+
+<canvas id="game-canvas"></canvas>
+
+<!-- Vignette flash on losing a life -->
+<div id="danger-flash"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="lives">
+    <span class="life-icon">🐱</span>
+    <span class="life-icon">🐱</span>
+    <span class="life-icon">🐱</span>
+  </div>
+  <div id="score">
+    <span id="score-label">Zebrane przedmioty</span>
+    <span id="score-value">0</span>
+  </div>
+</div>
+
+<!-- Speech bubble -->
+<div id="speech-wrap">
+  <div id="speech-bubble"></div>
+</div>
+
+<!-- Start screen: tytuł + od razu lista poziomów z datami (odblokowane normalne, reszta wyszarzona) -->
+<div id="start-screen" class="overlay">
+  <div class="panel start-panel">
+    <div class="eyebrow">Podkarpacka symulacja porządku</div>
+    <h1 class="title title-xmas">WIERCAŃSKA <span class="title-accent">GRA ŚWIĄTECZNA</span></h1>
+    <div id="levels-progress" class="levels-progress"></div>
+    <div id="levels-list" class="level-list"></div>
+    <button id="start-back-btn" class="btn btn-secondary hidden" type="button">Wróć do gry</button>
+    <p class="desc desc-small">
+      Mikołajki tuż tuż, więc musisz pomóc Świętemu Mikołajowi ogarnąć kilka tematów, żeby się wyrobił.
+      Każdego dnia odblokowuje się nowe zadanie, a ostatnie czeka na Mikołajki!
+      <br><strong>Ale uważaj! Nie przejedź kota!</strong>
+    </p>
+    <div class="controls-hint">
+      <div class="hint-item"><span class="key">W A S D</span> / <span class="key">strzałki</span> — jazda traktorem (komputer)</div>
+      <div class="hint-item">Joystick na dole ekranu — jazda traktorem (telefon)</div>
+      <div class="hint-item">Zbieraj dobre przedmioty 👍 · Omijaj kota 🐱</div>
+    </div>
+  </div>
+</div>
+
+<!-- Menu pauzy (Esc w trakcie gry) -->
+<div id="pause-menu" class="overlay pause-overlay hidden">
+  <div class="panel">
+    <div class="eyebrow">Pauza</div>
+    <h1 class="title title-small">MENU</h1>
+    <div class="pause-buttons">
+      <button id="pause-resume-btn" class="btn btn-primary">Powrót do gry</button>
+      <button id="pause-levels-btn" class="btn btn-secondary">Poziomy</button>
+      <button id="pause-restart-btn" class="btn btn-secondary">Zacznij ten poziom od początku</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game over screen -->
+<div id="gameover-screen" class="overlay hidden">
+  <div class="panel">
+    <div class="eyebrow">Koniec zmiany</div>
+    <h1 class="title title-small">GAME OVER</h1>
+    <p class="desc">
+      Zafundowałaś kocią świąteczną marmeladę! Spróbuj ponownie i spiesz się! Już nadchodzi czas...
+    </p>
+    <div class="btn-row">
+      <button id="restart-btn" class="btn btn-primary">Zagraj ponownie</button>
+      <button id="gameover-levels-btn" class="btn btn-secondary">Poziomy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Victory screen (koniec gry po wykonaniu wszystkich prac) -->
+<div id="victory-screen" class="overlay hidden">
+  <div class="panel">
+    <div class="eyebrow">Koniec zmiany</div>
+    <h1 class="title title-victory">BRAWO!</h1>
+    <p id="victory-desc" class="desc">
+      <strong>Pomogłaś Mikołajowi i uratowałaś wiercańskie mikołajki!</strong><br>
+      Jesteś prawdziwym świątecznym zuchem!
+    </p>
+    <div class="btn-row">
+      <button id="victory-levels-btn" class="btn btn-secondary">Poziomy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Koniec dnia (poziomy 1-4): praca na dziś wykonana -->
+<div id="dayend-screen" class="overlay hidden">
+  <div class="panel">
+    <div class="eyebrow">Koniec zmiany</div>
+    <h1 class="title title-victory">Brawo!</h1>
+    <p class="desc">
+      <strong>Dzisiejsza praca wykonana!</strong><br>
+      Jutro pojawi się kolejne świąteczne zadanie!
+    </p>
+    <div class="btn-row">
+      <button id="dayend-levels-btn" class="btn btn-secondary">Poziomy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Finał poziomu 5: podgląd biletów do kina + link do prawdziwych biletów -->
+<div id="tickets-screen" class="overlay hidden">
+  <div class="panel tickets-panel">
+    <div class="eyebrow">Prezent od Mikołaja</div>
+    <img id="tickets-img" class="tickets-img" alt="Podgląd biletów do kina" src="bilety-podglad.jpg?v=1">
+    <div class="tickets-side">
+      <p class="tickets-text">Dostałaś 2 bilety do kina od Mikołaja! Teraz będzie o czym rozmawiać! Gratulacje i miłych Mikołajek!</p>
+      <div class="btn-row">
+        <a id="tickets-download" class="btn btn-primary" href="#" target="_blank" rel="noopener">Pobierz bilety</a>
+        <button id="tickets-levels-btn" class="btn btn-secondary" type="button">Poziomy</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Ekran końcowy sekretnego kodu „wściekła madzia” -->
+<div id="madzia-screen" class="overlay hidden">
+  <div class="panel">
+    <div class="eyebrow">Koniec gry</div>
+    <h1 class="title title-small">MADZIA WYGRAŁA!</h1>
+    <p class="desc">
+      <strong>Madzia wygrała, a wszyscy teraz niech się wynoszą z Wiercan!</strong>
+    </p>
+    <div class="btn-row">
+      <button id="madzia-restart-btn" class="btn btn-primary">Zagraj ponownie</button>
+      <button id="madzia-levels-btn" class="btn btn-secondary">Poziomy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Big centered dialogue modal (pauses the game, advance with SPACE or tap) -->
+<div id="dialogue-modal" class="overlay hidden">
+  <div class="panel dialogue-panel">
+    <p id="dialogue-text" class="dialogue-text"></p>
+    <div class="dialogue-hint"><span class="key">SPACJA</span> lub dotknij, aby kontynuować</div>
+  </div>
+</div>
+
+<!-- Wybór przynęty na renifera (pauzuje grę) -->
+<div id="bait-modal" class="overlay hidden">
+  <div class="panel bait-panel">
+    <p class="dialogue-text">Agnieszka: Trzeba go zwabić czymś do klatki. Co powinno go skusić?</p>
+    <div id="bait-options" class="bait-options">
+      <button class="bait-btn" data-bait="beer"><span class="bait-icon">🍺</span><span class="bait-label">Piwko</span></button>
+      <button class="bait-btn" data-bait="vodka"><span class="bait-icon"><svg class="bait-svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="26" y="4" width="12" height="8" rx="2" fill="#B0BEC5"/><path d="M27 12 H37 V22 Q46 28 46 38 V56 Q46 60 42 60 H22 Q18 60 18 56 V38 Q18 28 27 22 Z" fill="#E3F2FD" stroke="#78909C" stroke-width="2"/><rect x="18" y="34" width="28" height="16" fill="#fff" stroke="#78909C" stroke-width="1.5"/><text x="32" y="46" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="700" fill="#C62828">WÓDKA</text></svg></span><span class="bait-label">Wódeczka</span></button>
+      <button class="bait-btn" data-bait="bread"><span class="bait-icon"><svg class="bait-svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 28 Q6 14 20 12 Q32 6 44 12 Q58 14 54 28 Q58 30 56 52 Q56 58 50 58 H14 Q8 58 8 52 Q6 30 10 28 Z" fill="#D9A15B" stroke="#8A5A25" stroke-width="2.5"/><path d="M15 28 Q14 20 24 19 Q32 15 40 19 Q50 20 49 28 Q52 32 50 50 H14 Q12 32 15 28 Z" fill="#FFF6E0"/><path d="M20 30 q4 -3 8 0 t8 0 t8 0" fill="none" stroke="#E0CFA6" stroke-width="2" stroke-linecap="round"/><g fill="#C62828"><circle cx="24" cy="40" r="2.6"/><circle cx="32" cy="43" r="2.6"/><circle cx="40" cy="40" r="2.6"/></g><g fill="#43A047"><path d="M22 38 l4 -3 l1 4 z"/><path d="M38 38 l4 -3 l1 4 z"/></g></svg></span><span class="bait-label">Świąteczny chleb ze smalcem</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Migające okienko podczas pościgu za reniferem -->
+<div id="chase-banner" class="hidden">GOŃ RENIFERA! GOŃ GO!!!</div>
+
+<!-- Podpowiedź do podpinania przyczepki -->
+<div id="hitch-hint" class="hidden">
+  <span id="hitch-hint-text">Cofnij do świątecznej przyczepki (obok busa) i naciśnij P</span>
+  <button id="hitch-btn" class="key" type="button">P</button>
+</div>
+
+<!-- Swobodne podpinanie / odstawianie narzędzi -->
+<div id="free-hint" class="hidden">
+  <span id="free-hint-text"></span>
+  <button id="free-hint-btn" class="key" type="button">P</button>
+</div>
+
+<!-- Zadanie 2: wybór narzędzi do demontażu placu zabaw -->
+<div id="tools-modal" class="overlay hidden">
+  <div class="panel tools-panel">
+    <div class="eyebrow">Zadanie</div>
+    <p class="tools-title">Wybierz przedmioty, które będą przydatne przy lepieniu bałwana.</p>
+    <div class="tools-fields">
+      <div class="tools-field">
+        <div class="tools-field-label">Przedmioty do wyboru</div>
+        <div id="tools-source" class="tools-drop"></div>
+      </div>
+      <div class="tools-field">
+        <div class="tools-field-label">Przydatne przy bałwanie</div>
+        <div id="tools-target" class="tools-drop tools-drop-target"></div>
+      </div>
+    </div>
+    <div class="tools-hint">Przeciągnij lub dotknij przedmiot, aby przenieść go na drugie pole</div>
+  </div>
+</div>
+
+<!-- Mini-gra: rysowanie litery przy podpinaniu narzędzia (przyczepka, lemiesz, kosiarka) -->
+<div id="letter-modal" class="overlay hidden">
+  <div class="panel letter-panel">
+    <div class="eyebrow">Zadanie</div>
+    <p id="letter-title" class="letter-title"></p>
+    <div class="letter-pair"><span id="letter-upper"></span><span id="letter-lower"></span></div>
+    <p id="letter-instruction" class="letter-instruction"></p>
+    <canvas id="letter-canvas" width="360" height="330"></canvas>
+    <div class="letter-actions"><button id="letter-retry" class="btn btn-small" type="button">Spróbuj od nowa</button></div>
+  </div>
+</div>
+
+<!-- Pasek rozbiórki placu zabaw -->
+<div id="demolition" class="hidden">
+  <div class="demo-text">LEPIENIE BAŁWANA</div>
+  <div class="demo-bar"><div id="demo-fill"></div></div>
+</div>
+
+<!-- Touch controls (mobile) — virtual joystick -->
+<div id="joystick-zone">
+  <div id="joystick-base">
+    <div id="joystick-knob"></div>
+  </div>
+</div>
+
+
+<!-- Radio samochodowe w stylu lat 90. -->
+<div id="car-radio">
+  <button id="sound-btn" class="sound-btn" type="button" title="Wyłącz dźwięk" aria-label="Włącz/wyłącz dźwięk w grze" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/>
+      <g class="sound-waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></g>
+      <path class="sound-cross" d="M15 9l6 6M21 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div class="radio-body">
+    <button id="radio-power" class="radio-power" type="button" title="Włącz/wyłącz radio" aria-label="Włącz/wyłącz radio">ON/OFF</button>
+    <span class="radio-brand">JOHN DEERE RADIO</span>
+    <div class="radio-display"><span id="radio-text">-- OFF --</span></div>
+    <div class="radio-presets">
+      <button class="preset" data-station="0">1</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js?v=113"></script>
+</body>
+</html>
